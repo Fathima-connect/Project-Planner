@@ -22,6 +22,10 @@ from planner.utils import generate_tasks
 
 from django.db import transaction
 
+from .paginations import CustomPagination
+
+
+
 # Create your views here.
 
 class ProjectListCreateView(ListCreateAPIView):
@@ -30,21 +34,24 @@ class ProjectListCreateView(ListCreateAPIView):
 
     serializer_class = ProjectSerializer
 
-    authentication_classes = [JWTAuthentication]
+    pagination_class = CustomPagination
 
+    authentication_classes = [JWTAuthentication]
+    
     def get_permissions(self):
 
         permissions = []
 
         if self.request.method in ['GET']:
-
-            permissions = [IsAuthenticated]
+             
+             permissions = [IsAuthenticated]
 
         elif self.request.method in ['POST']:
-
-            permissions = [IsAdmin]
+             
+             permissions = [IsAdmin]
 
         return [permission() for permission in permissions]
+
     
 class ProjectRetrieveUpdateDestroyView(RetrieveUpdateDestroyAPIView):
 
@@ -81,6 +88,8 @@ class AssignedProjectListCreateView(ListCreateAPIView):
     queryset = AssignedProject.objects.filter(active_status=True).select_related('project','coordinator').prefetch_related('developers')
 
     serializer_class = AssignedProjectSerializer
+
+    pagination_class = CustomPagination
 
     authentication_classes = [JWTAuthentication]
 
@@ -170,6 +179,8 @@ class TaskListCreateView(ListCreateAPIView):
 
      serializer_class = TaskSerializer
 
+     pagination_class = CustomPagination
+
      def get_queryset(self):
 
           assigned_project_uuid = self.request.query_params.get('apuuid')
@@ -206,8 +217,6 @@ class TaskCreateWithAI(APIView):
 
         generated = [Task(assigned_project=assigned_project,assigned_to_id=task.developer_id,title=task.title,description=task.description,priority=task.priority) for task in tasks.tasks]
 
-        
-
         with transaction.atomic():
 
            Task.objects.bulk_create(generated)
@@ -219,5 +228,3 @@ class TaskCreateWithAI(APIView):
         data = {'msg':'failed to created task'}
 
         return Response(data,status=400)
-
-        
